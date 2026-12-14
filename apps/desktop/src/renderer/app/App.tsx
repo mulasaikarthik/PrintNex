@@ -38,6 +38,7 @@ export function App() {
   const [printersLoading, setPrintersLoading] = useState(true);
   const [printerError, setPrinterError] = useState<string | null>(null);
   const [printerName, setPrinterName] = useState<string>('');
+  const printerNameRef = useRef('');
   const [missingSaved, setMissingSaved] = useState<string | null>(null);
 
   const refreshPrinters = useCallback(async () => {
@@ -46,13 +47,16 @@ export function App() {
     try {
       const list = unwrap(await api.printers.list());
       setPrinters(list);
-      setPrinterName((current) => {
-        if (current) return current; // keep the operator's choice even if it vanished; it is flagged below
+      // Keep the operator's choice even if it vanished; it is flagged below.
+      if (!printerNameRef.current) {
         const saved = localStorage.getItem(PRINTER_KEY);
-        if (saved && list.some((p) => p.name === saved)) return saved;
-        if (saved) setMissingSaved(saved);
-        return '';
-      });
+        if (saved && list.some((p) => p.name === saved)) {
+          printerNameRef.current = saved;
+          setPrinterName(saved);
+        } else if (saved) {
+          setMissingSaved(saved);
+        }
+      }
     } catch (error) {
       setPrinterError((error as Error).message);
     } finally {
@@ -68,6 +72,7 @@ export function App() {
   const printerMissing = printerName !== '' && !printersLoading && !selectedPrinter;
 
   const choosePrinter = (name: string) => {
+    printerNameRef.current = name;
     setPrinterName(name);
     setMissingSaved(null);
     if (name) localStorage.setItem(PRINTER_KEY, name);

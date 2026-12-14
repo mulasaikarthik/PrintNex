@@ -65,6 +65,27 @@ renderer (React UI, sandboxed) --preload API--> main process
 - Only one job runs at a time (in-memory lock in `PrintEngine` plus a
   disabled button and a ref guard in the UI).
 
+## Current status
+
+Stage 1 (Windows print engine) is complete and reviewed; see
+`docs/BUILD_STATUS.md`. Physical printing on Windows still needs the manual
+checks in `docs/MANUAL_PRINTER_TESTS.md`.
+
+### Stage 2 integration points
+
+Keep the print engine as is and feed it from Supabase:
+
+- `PrintEngine.printDocument()` already takes a `fileId` from `TempFileStore`.
+  An approved request should be downloaded by the main process (never the
+  renderer) and passed to `TempFileStore.importBytes(name, bytes)`, then
+  printed with the request's `PrintOptions` (`printOptionsSchema` in
+  `packages/shared`, reuse it for the web upload form).
+- Report results back using the attempt states. Only `spooled`,
+  `confirmed_printed` and `confirmed_not_printed` are outcomes the server may
+  show; `uncertain` must reach the shop owner, never an automatic retry.
+- Supabase credentials in the desktop app: anon key plus the shop owner's
+  session only. The service role key stays in Next.js server routes.
+
 ## Security requirements
 
 - Every BrowserWindow: `contextIsolation: true`, `sandbox: true`,

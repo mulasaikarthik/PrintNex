@@ -3,7 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { DEFAULT_PRINT_OPTIONS } from '@printnex/shared';
-import { AttemptStore } from './attemptStore';
+import { AttemptStore, renameWithRetry } from './attemptStore';
 import { buildElectronPrintOptions } from './electronPrintOptions';
 import { TempFileStore } from './fileStore';
 import { describePrinterStatus, summarisePrinters } from './printers';
@@ -55,6 +55,20 @@ describe('AttemptStore', () => {
     store.transition(a.id, 'sending', 'x');
     store.transition(a.id, 'uncertain', 'x');
     expect(() => store.transition(a.id, 'sending', 'retry')).toThrow();
+  });
+
+  it('retries a rename blocked by a temporary Windows file lock', () => {
+    let calls = 0;
+    const flaky = () => {
+      calls++;
+      if (calls < 3) throw Object.assign(new Error('locked'), { code: 'EPERM' });
+    };
+    renameWithRetry('a', 'b', 10, flaky);
+    expect(calls).toBe(3);
+    const missing = () => {
+      throw Object.assign(new Error('gone'), { code: 'ENOENT' });
+    };
+    expect(() => renameWithRetry('a', 'b', 10, missing)).toThrow('gone');
   });
 
   it('keeps a corrupt file aside instead of overwriting it', () => {

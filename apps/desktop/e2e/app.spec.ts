@@ -104,6 +104,17 @@ test.describe('documents', () => {
     await app.close();
   });
 
+  test('dropping something that is not a local file is rejected', async () => {
+    const { app, page } = await launch();
+    await page.evaluate(() => {
+      const data = new DataTransfer();
+      data.items.add(new File(['%PDF-1.7'], 'in-memory.pdf', { type: 'application/pdf' }));
+      document.querySelector('[data-testid="dropzone"]')!.dispatchEvent(new DragEvent('drop', { dataTransfer: data, bubbles: true, cancelable: true }));
+    });
+    await expect(page.getByRole('alert')).toContainText('not a local file');
+    await app.close();
+  });
+
   test('temporary copies are deleted when a file is removed', async () => {
     const { app, page } = await launch();
     await openFile(app, page, 'a4-3-pages.pdf');

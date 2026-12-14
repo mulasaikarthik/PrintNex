@@ -156,6 +156,23 @@ export class AttemptStore {
     } finally {
       fs.closeSync(fd);
     }
-    fs.renameSync(tmp, this.filePath);
+    renameWithRetry(tmp, this.filePath);
+  }
+}
+
+/**
+ * On Windows, antivirus or backup tools can briefly lock the target file,
+ * making rename fail with EPERM/EBUSY/EACCES. Retry for up to about 1 second.
+ */
+export function renameWithRetry(from: string, to: string, attempts = 10, rename = fs.renameSync): void {
+  for (let i = 1; ; i++) {
+    try {
+      rename(from, to);
+      return;
+    } catch (error) {
+      const code = (error as NodeJS.ErrnoException).code;
+      if (i >= attempts || !(code === 'EPERM' || code === 'EBUSY' || code === 'EACCES')) throw error;
+      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 100);
+    }
   }
 }

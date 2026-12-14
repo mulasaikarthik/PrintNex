@@ -1,6 +1,17 @@
 # PrintNex build status
 
-Last updated: 14 December 2026, end of **Stage 1** (foundation and Windows print engine).
+Last updated: 14 December 2026, **Stage 1 complete and reviewed** (foundation and Windows print engine). Next: Stage 2.
+
+## Stage 1 review (14 Dec 2026)
+
+Fresh run of typecheck, unit tests, builds and all e2e tests: no unresolved
+errors. Fixes made during the review, without changing the print engine design:
+
+- Printer selection no longer calls a state setter inside another state
+  update (could misfire under React StrictMode).
+- The attempt log's atomic rename retries for up to ~1 s when Windows reports
+  EPERM/EBUSY/EACCES (antivirus or backup tools briefly locking the file).
+- New e2e test: dropping an item that is not a local file is rejected.
 
 ## Completed in Stage 1
 
@@ -9,7 +20,7 @@ Last updated: 14 December 2026, end of **Stage 1** (foundation and Windows print
 | npm workspaces monorepo (`apps/web`, `apps/desktop`, `packages/shared`, `supabase/migrations`, `docs`, `tests`) | `npm install`, `npm run build`, `npm run typecheck` |
 | Printer detection with `getPrintersAsync`, names and OS-reported status | E2E against a CUPS virtual printer (status "Idle"); unit tests for Windows status flags |
 | Explicit printer selection, remembered between runs, never auto-switched | E2E: unknown printer fails with "never switches to a different printer"; UI blocks printing if the chosen printer disappears |
-| Open PDF, JPG, PNG via file dialog or drag and drop; type checked by content | E2E: fake `.pdf` and damaged PDF rejected; unit tests for magic bytes |
+| Open PDF, JPG, PNG via file dialog or drag and drop; type checked by content | E2E: fake `.pdf`, damaged PDF and non-file drops rejected; unit tests for magic bytes. Dropping a real file from Explorer is a manual test |
 | Preview with accurate page counts and page sizes (PDF.js) | E2E: 3-page A4, mixed A4/landscape/Letter, JPG, PNG |
 | Copies, page ranges, A4, orientation (auto/portrait/landscape), colour/grayscale, duplex (simplex/long/short edge), fit/actual size | Unit tests for ranges, layout, options mapping; E2E prints through a real spooler |
 | Rendering waits for every page before printing (300 DPI, decoded images) | E2E: spooled output has content on every page |
@@ -69,12 +80,14 @@ PRINTNEX_E2E_PRINTER=PDF_Test_Printer PRINTNEX_E2E_PRINTER_OUTPUT=/var/spool/cup
   xvfb-run -a npm run test:e2e
 ```
 
-Run as a normal user: Chromium's sandbox will not start as root.
+Run as a normal user: Chromium's sandbox will not start as root. Make sure
+the CUPS scheduler is running (`lpstat -p`); if it is stopped, the spooler
+tests time out.
 
-### Latest results (14 Dec 2026, Linux, Electron 45.7.0)
+### Latest results (14 Dec 2026 review, Linux, Electron 45.7.0)
 
-- `npm test`: 31 passed
-- `npm run test:e2e` with CUPS-PDF: 13 passed
+- `npm test`: 32 passed
+- `npm run test:e2e` with CUPS-PDF: 14 passed
 - `npm run typecheck`, `npm run build`: pass
 
 ## Environment variables
