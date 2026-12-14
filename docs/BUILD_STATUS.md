@@ -1,6 +1,53 @@
 # PrintNex build status
 
-Last updated: 14 December 2026, **Stage 1 complete and reviewed** (foundation and Windows print engine). Next: Stage 2.
+Last updated: 14 December 2026, **Stage 2 complete** (production UI,
+authentication and database). Stage 1 (Windows print engine) is unchanged and
+its tests still pass. Next: Stage 3 (customer uploads from the QR page,
+payments, installer).
+
+## Stage 2 summary
+
+| Area | What was built | How it was verified |
+| --- | --- | --- |
+| Database | 4 migrations: 12 tables with foreign keys, checks and indexes; composite `(id, shop_id)` keys; RLS on every table; privileges revoked then granted per column; security-definer RPCs; private `job-files` bucket | `supabase/tests/rls_test.sql`: 60+ checks pass on PostgreSQL 16 with the real Supabase Auth schema (two tenants, anon, cross-shop reads/writes, device limit, trial reuse, job and attempt transitions, storage) |
+| Onboarding + trial | `complete_shop_onboarding`: shop, owner, default prices and 14-day trial in one transaction; one trial per account ever (`profiles.trial_claimed_at`, not client-writable); repeat calls return the existing shop | SQL tests, including a deleted-and-recreated shop getting no new trial |
+| Website auth | Sign up (email confirmation), log in, session cookies refreshed in `proxy.ts`, log out (POST, same-origin), forgot/reset password via `/auth/confirm` token links | `supabase/tests/web-auth-check.cjs` against real Supabase Auth (GoTrue) + `next start`: all 15 steps pass |
+| Server-side authorization | `lib/auth/guards.ts`: `getVerifiedUser` (`auth.getUser()`), `requireShopAccess` (checks membership before any client `shop_id` is used), `assertSameOrigin`; route `POST /api/shops/[shopId]/devices/[deviceId]/revoke` | Unit tests; cross-shop revoke refused in the auth run |
+| Website | Landing (animated product demo, original printer/QR/phone illustrations), How it works, Features, Pricing, Download, Login, Sign up, Forgot/Reset password, Help, Contact, Privacy and Terms (marked **draft for owner review**), Account, shop QR page `/s/<code>` | `next build`; screenshots at 1366 px and 390 px |
+| Desktop sign-in | Login in the main process (renderer never sees tokens); session encrypted with Electron `safeStorage` (DPAPI on Windows); if OS encryption is unavailable the session is kept in memory only | Unit tests for the encrypted store; desktop sign-in, wrong password, sign-out and reset email against real Supabase Auth on Linux (session stayed in memory: Linux had no keyring) |
+| Desktop workspace | Onboarding wizard, Overview, Print Queue, Document Preview (Stage 1 screen), Printers, Shop QR (PNG export), Print History, Revenue, Subscription, Settings; light/dark/system theme; tray with status and Quit; optional launch at Windows startup; online/offline indicator | Typecheck/build; screens reviewed with sample data in both themes; e2e for the local-only mode |
+| Job printing | Approved requests are downloaded by the main process, checked (size, SHA-256, magic bytes), imported with `TempFileStore.importBytes`, printed by the unchanged `PrintEngine` with the request's own options; settled outcomes (`spooled`, `uncertain`, `failed`, `confirmed_*`) reported to `record_print_attempt`, retried when back online; never retried automatically | SQL tests for the server side; unit tests for the link/report store. **The download-and-print path against a real Supabase project has not been run** (see below) |
+| One device | `register_device`: same PC re-registers silently; a second PC must confirm "Move printing to this PC" (old one is revoked) | SQL tests |
+
+### Not verified in Stage 2 (needs a real Supabase project)
+
+The build environment had PostgreSQL and Supabase Auth but no PostgREST or
+Storage API (Docker images could not be downloaded). So these were **not run
+end to end**: the desktop reading shop data after sign-in, onboarding from the
+desktop wizard, the Print Queue against real data, file download from Storage,
+and the account page's shop section. The SQL they call is tested; the
+supabase-js calls are not. Check them with the steps in "Manual checks" below.
+DPAPI session storage on Windows is also unverified (unit-tested with a fake).
+
+### Manual checks after Supabase setup
+
+1. Website: sign up, confirm by email, log in, reset password, log out.
+2. Desktop (`npm run desktop:start` with `apps/desktop/.env`): sign in, finish
+   the wizard, check Subscription shows "Free trial: 14 days left".
+3. Close and reopen the app on Windows: you should still be signed in
+   (session restored from DPAPI storage). Settings > This PC shows
+   "Encrypted with Windows data protection".
+4. Insert a test request in Supabase SQL Editor (customer uploads arrive in
+   Stage 3), upload a PDF to `job-files/<shop_id>/<job_id>/<file_id>` and add the
+   `job_files` row with its size and SHA-256; then approve, preview and print it
+   from the Print Queue and mark it Printed. Revenue should show it.
+5. Sign in on a second PC: it must ask before moving printing there.
+
+## Not in Stage 2 (labelled in the UI)
+
+- Customer upload form on the QR page (page shows the shop and "opens soon").
+- Online subscription payment (Subscription screen says "Coming in a later update").
+- Staff accounts, Windows installer, code signing, auto-update.
 
 ## Stage 1 review (14 Dec 2026)
 
@@ -45,10 +92,8 @@ Physical printing on Windows has **not** been tested. Follow
 
 ## Remaining work (later stages)
 
-- Stage 2: Supabase schema and RLS, shop accounts (Supabase Auth), private
-  storage, customer QR upload flow and print requests in `apps/web`.
-- Desktop: sign in, receive approved requests from Supabase, approval queue.
-- Subscription: 14-day trial, ₹250/month billing.
+- Stage 3: customer upload flow on `/s/<code>` (Next.js route with the service
+  role key, rate limiting, pricing quote), payments for the ₹250/month plan.
 - Windows installer (electron-builder NSIS), code signing, auto-update.
 
 ## Commands
@@ -84,23 +129,28 @@ Run as a normal user: Chromium's sandbox will not start as root. Make sure
 the CUPS scheduler is running (`lpstat -p`); if it is stopped, the spooler
 tests time out.
 
-### Latest results (14 Dec 2026 review, Linux, Electron 45.7.0)
+### Latest results (14 Dec 2026, Stage 2, Linux, Electron 45.7.0)
 
-- `npm test`: 32 passed
-- `npm run test:e2e` with CUPS-PDF: 14 passed
+- `npm test`: 64 passed (shared, desktop main, web guards)
+- `npm run test:e2e` with CUPS-PDF: 15 passed (all Stage 1 tests + a cloud-refusal test). Runs in local-only mode (`PRINTNEX_E2E=1`, ignored by packaged builds)
+- `supabase/tests/rls_test.sql`: all checks pass
 - `npm run typecheck`, `npm run build`: pass
 
 ## Environment variables
 
 | Variable | Used by | Purpose |
 | --- | --- | --- |
-| `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` | web | Not used yet (Stage 2) |
-| `SUPABASE_SERVICE_ROLE_KEY` | web, server only | Not used yet (Stage 2). Never expose to the browser |
+| `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` | web | Supabase project URL and anon (public) key |
+| `NEXT_PUBLIC_SITE_URL` | web | Public website URL, used in email links and QR codes |
+| `NEXT_PUBLIC_SUPPORT_EMAIL`, `NEXT_PUBLIC_DESKTOP_DOWNLOAD_URL` | web | Optional: Contact page email, installer link |
+| `SUPABASE_SERVICE_ROLE_KEY` | web, server only | Not used by Stage 2 code (Stage 3 uploads). Never expose to the browser |
+| `PRINTNEX_SUPABASE_URL`, `PRINTNEX_SUPABASE_ANON_KEY`, `PRINTNEX_WEB_URL` | desktop, build time | Baked into the main process from `apps/desktop/.env`. Public values only; the build refuses a service role key |
+| `PRINTNEX_E2E` | desktop e2e | `1` forces local-only mode (unpackaged builds only) |
 | `PRINTNEX_DEV_SERVER_URL` | desktop | Set by `desktop:dev`; ignored in packaged builds |
 | `PRINTNEX_USER_DATA_DIR` | desktop | Tests only: isolates the attempt log |
 | `PRINTNEX_E2E_PRINTER`, `PRINTNEX_E2E_PRINTER_OUTPUT` | e2e tests | Virtual printer name and its output folder |
 
-Copy `apps/web/.env.example` to `apps/web/.env.local` when Stage 2 needs it.
+Copy `apps/web/.env.example` to `apps/web/.env.local` and `apps/desktop/.env.example` to `apps/desktop/.env`. Supabase setup: [`SUPABASE_SETUP.md`](SUPABASE_SETUP.md).
 
 ## Data locations (desktop)
 
@@ -108,6 +158,10 @@ Copy `apps/web/.env.example` to `apps/web/.env.local` when Stage 2 needs it.
   (Electron `userData`).
 - Temporary copies: `%TEMP%\printnex-jobs-*`, deleted on Remove, on exit, and
   at next start if left by a crash.
+- Sign-in session: `session.bin` (DPAPI-encrypted; absent if the OS cannot encrypt).
+- `device.json` (random installation id + registered device id), `settings.json`
+  (theme, tray, startup), `job-links.json` (which local attempt belongs to which
+  customer request, and what was reported).
 
 ## Known limitations
 
@@ -130,5 +184,10 @@ Copy `apps/web/.env.example` to `apps/web/.env.local` when Stage 2 needs it.
 - Password-protected PDFs are rejected.
 - Secure delete overwrites before deleting, but SSDs may keep old blocks.
 - No installer yet: run from source with `npm run desktop:start`.
+- The Print Queue refreshes every 20 s (no realtime push yet).
+- One file per print request (`job_files_one_per_job`).
+- Launch at startup is only registered by packaged builds.
+- Fonts: Inter (SIL OFL 1.1, a font licence that allows commercial embedding).
+  Icons: Lucide (ISC). Supabase client libraries and `qrcode`: MIT.
 - Next.js pulls in `sharp` (libvips, LGPL-3.0, dynamically linked) for image
   optimisation in the web app only. All other dependencies are MIT/Apache-2.0.

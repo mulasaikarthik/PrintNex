@@ -66,16 +66,16 @@ export function Preview(props: {
             <figure
               key={n}
               data-testid="preview-page"
-              className={`rounded-lg border p-2 transition ${isSelected ? 'border-indigo-300 bg-white shadow-sm' : 'border-slate-200 bg-slate-50 opacity-40'}`}
+              className={`rounded-lg border p-2 transition ${isSelected ? 'border-brand/40 bg-surface shadow-sm' : 'border-line bg-surface-2 opacity-40'}`}
             >
-              <div className="flex justify-center overflow-hidden rounded border border-slate-200 bg-white">
+              <div className="flex justify-center overflow-hidden rounded border border-line bg-white">
                 {pdf ? (
                   <PdfThumb pdf={pdf} pageNumber={n} grayscale={grayscale} />
                 ) : imageUrl ? (
                   <img src={imageUrl} alt="Uploaded image" style={{ width: THUMB_WIDTH, filter: grayscale ? 'grayscale(1)' : undefined }} />
                 ) : null}
               </div>
-              <figcaption className="mt-2 flex items-center justify-between text-xs text-slate-600">
+              <figcaption className="mt-2 flex items-center justify-between text-xs text-muted">
                 <span className="font-medium">Page {n}</span>
                 <span>{describeSize(pageSizes[n - 1]!, !pdf)}</span>
               </figcaption>
@@ -84,7 +84,7 @@ export function Preview(props: {
         })}
       </div>
       {count > shown && (
-        <p className="mt-3 text-xs text-slate-500">
+        <p className="mt-3 text-xs text-muted">
           Showing the first {shown} of {count} pages. All selected pages will print.
         </p>
       )}

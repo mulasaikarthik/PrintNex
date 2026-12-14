@@ -24,7 +24,7 @@ test.describe('security', () => {
     expect(probe).toEqual({
       require: 'undefined',
       process: 'undefined',
-      apiKeys: ['attempts', 'files', 'print', 'printers'],
+      apiKeys: ['app', 'attempts', 'auth', 'files', 'jobs', 'print', 'printers', 'revenue', 'settings', 'shop'],
       origin: 'app://printnex'
     });
     const prefs = await app.evaluate(({ BrowserWindow }) => {
@@ -33,6 +33,29 @@ test.describe('security', () => {
       return { sandbox: p.sandbox, contextIsolation: p.contextIsolation, nodeIntegration: p.nodeIntegration };
     });
     expect(prefs).toEqual({ sandbox: true, contextIsolation: true, nodeIntegration: false });
+    await app.close();
+  });
+
+  test('cloud calls are refused without cloud settings and no tokens reach the renderer', async () => {
+    const { app, page } = await launch();
+    const results = await page.evaluate(async () => {
+      const api = window.printnex;
+      const state = await api.app.getState();
+      return {
+        state,
+        signIn: await api.auth.signIn({ email: 'a@b.co', password: 'x' }),
+        jobs: await api.jobs.list('active'),
+        badJob: await api.jobs.open('not-a-uuid'),
+        badSettings: await api.settings.update({ theme: 'neon' } as never),
+        storage: JSON.stringify({ ...localStorage })
+      };
+    });
+    expect(results.state.ok && results.state.data.cloud).toBe('not_configured');
+    expect(results.signIn.ok).toBe(false);
+    expect(results.jobs.ok).toBe(false);
+    expect(results.badJob).toEqual({ ok: false, error: 'Invalid request.' });
+    expect(results.badSettings).toEqual({ ok: false, error: 'Invalid request.' });
+    expect(results.storage).not.toMatch(/token|refresh/i);
     await app.close();
   });
 
