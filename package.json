@@ -1,0 +1,27 @@
+{
+  "name": "printnex",
+  "private": true,
+  "version": "0.1.0",
+  "description": "PrintNex: printing automation for Indian print shops",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "scripts": {
+    "desktop:dev": "npm run dev -w @printnex/desktop",
+    "desktop:start": "npm run start -w @printnex/desktop",
+    "web:dev": "npm run dev -w @printnex/web",
+    "build": "npm run build -w @printnex/desktop && npm run build -w @printnex/web",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "test": "vitest run",
+    "test:e2e": "npm run test:e2e -w @printnex/desktop"
+  },
+  "devDependencies": {
+    "@types/node": "^22.15.0",
+    "typescript": "~5.9.3",
+    "vitest": "^5.1.2"
+  }
+}

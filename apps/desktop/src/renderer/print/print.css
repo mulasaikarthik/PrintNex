@@ -1,0 +1,110 @@
+@page {
+  size: A4 portrait;
+  margin: 0;
+}
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background: #fff;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+.sheet {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  break-after: page;
+  page-break-after: always;
+}
+.sheet:last-child {
+  break-after: auto;
+  page-break-after: auto;
+}
+.sheet img {
+  display: block;
+}
+
+/* ---- test page ---- */
+.test {
+  font-family: 'Segoe UI', Arial, sans-serif;
+  color: #000;
+  display: block;
+}
+.test .frame {
+  position: absolute;
+  inset: 10mm;
+  border: 0.5mm solid #000;
+  box-sizing: border-box;
+  padding: 8mm;
+}
+.test h1 {
+  font-size: 22pt;
+  margin: 0 0 2mm;
+}
+.test .meta {
+  font-size: 10pt;
+  line-height: 1.5;
+}
+.test .meta b {
+  display: inline-block;
+  width: 36mm;
+}
+.test h2 {
+  font-size: 11pt;
+  margin: 7mm 0 2mm;
+}
+.test .row {
+  display: flex;
+  gap: 2mm;
+}
+.test .swatch {
+  width: 22mm;
+  height: 14mm;
+  font-size: 7pt;
+  display: flex;
+  align-items: flex-end;
+  padding: 1mm;
+  box-sizing: border-box;
+  border: 0.2mm solid #000;
+}
+.test .ruler {
+  position: relative;
+  height: 8mm;
+  width: 150mm;
+  border-bottom: 0.3mm solid #000;
+}
+.test .ruler span {
+  position: absolute;
+  bottom: 0;
+  width: 0;
+  border-left: 0.3mm solid #000;
+}
+.test .ruler em {
+  position: absolute;
+  bottom: 4mm;
+  font-size: 6pt;
+  font-style: normal;
+  transform: translateX(-50%);
+}
+.test .corner {
+  position: absolute;
+  width: 8mm;
+  height: 8mm;
+  border-color: #000;
+  border-style: solid;
+  border-width: 0;
+}
+.test .sizes p {
+  margin: 0.6mm 0;
+}
+.test .footer {
+  position: absolute;
+  bottom: 8mm;
+  left: 8mm;
+  right: 8mm;
+  font-size: 8pt;
+}
