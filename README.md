@@ -6,10 +6,10 @@ approves each request in the PrintNex Windows app, which prints it.
 
 | Path | What it is |
 | --- | --- |
-| `apps/desktop` | Electron + React + Vite Windows app (Stage 1: local print engine) |
-| `apps/web` | Next.js web app (placeholder until Stage 2) |
+| `apps/desktop` | Electron + React + Vite Windows app (print engine and shop owner app) |
+| `apps/web` | Next.js website, sign-up/login and server routes |
 | `packages/shared` | Shared types, Zod schemas and utilities |
-| `supabase/migrations` | Database migrations (from Stage 2) |
+| `supabase/migrations` | Database migrations ([setup guide](docs/SUPABASE_SETUP.md)) |
 | `docs` | Build status and manual test plans |
 | `tests` | Shared test fixtures |
 

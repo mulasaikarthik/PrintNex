@@ -17,8 +17,11 @@ export async function launch(userDataDir?: string): Promise<{ app: ElectronAppli
   if (process.platform === 'linux' && process.getuid?.() === 0) args.unshift('--no-sandbox');
   // A private temp folder per launch keeps the temp-file checks isolated.
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'printnex-e2e-tmp-'));
-  const app = await electron.launch({ args, env: { ...process.env, PRINTNEX_USER_DATA_DIR: userData, TMPDIR: tmp } });
+  // PRINTNEX_E2E=1 (honoured only by unpackaged builds) runs without cloud
+  // settings, so the print engine can be tested without an account.
+  const app = await electron.launch({ args, env: { ...process.env, PRINTNEX_USER_DATA_DIR: userData, TMPDIR: tmp, PRINTNEX_E2E: '1' } });
   const page = await app.firstWindow();
+  await page.getByRole('button', { name: 'Open local printing' }).click();
   await page.waitForSelector('[data-testid="printer-select"]');
   return { app, page, userData };
 }

@@ -24,7 +24,8 @@ npm workspaces monorepo:
 - `apps/web`: Next.js (App Router), TypeScript, Tailwind CSS. Customer upload
   pages, shop dashboard, and **all protected backend operations as Next.js
   server routes**.
-- `apps/desktop`: Electron, React, Vite, TypeScript. The Windows print engine.
+- `apps/desktop`: Electron, React, Vite, TypeScript. The Windows print engine
+  and shop owner app.
 - `packages/shared`: types, Zod validation schemas, pure utilities used by both
   apps. No Node- or browser-only APIs here.
 - `supabase/migrations`: SQL migrations. Supabase provides Postgres, Auth and
@@ -65,26 +66,45 @@ renderer (React UI, sandboxed) --preload API--> main process
 - Only one job runs at a time (in-memory lock in `PrintEngine` plus a
   disabled button and a ref guard in the UI).
 
+### Cloud layer (Stage 2)
+
+```
+renderer --preload API (app, auth, shop, jobs, revenue, settings)--> AppController (main)
+   CloudService   Supabase client (anon key), main process only, net.fetch
+   SecureStore    session encrypted with safeStorage (DPAPI on Windows);
+                  if no OS encryption, memory only (never plaintext on disk)
+   Connectivity   online / offline / cloud unreachable indicator
+   DeviceIdentity random installation id -> register_device (one active device per shop)
+   JobPrinter     approved job -> download (main) -> TempFileStore.importBytes
+                  -> PrintEngine.printDocument -> record_print_attempt
+   tray, close-to-tray, optional launch at startup (packaged builds, --hidden)
+```
+
+- The renderer never sees tokens or keys; it gets view models only.
+- `PRINTNEX_E2E=1` (unpackaged builds only) disables the cloud and shows a
+  "local printing" mode for the Stage 1 e2e tests.
+- Web: `lib/supabase/server.ts` (cookie session via `@supabase/ssr`),
+  `lib/auth/guards.ts` (`getVerifiedUser`, `requireShopAccess`,
+  `requireApiUser`, `assertSameOrigin`), `proxy.ts` refreshes the session.
+  Server routes check shop access themselves; RLS is the second wall.
+- Database: tables, RLS and RPCs in `supabase/migrations` (order in its
+  README). Status changes, trials, subscriptions, payments and audit logs are
+  written only by security-definer functions that take the user from
+  `auth.uid()` and verify membership and role. Onboarding is one atomic RPC;
+  `profiles.trial_claimed_at` makes the trial once per account.
+- Job status from attempts: `spooled -> spooled`, `uncertain -> needs_check`
+  (shown to the owner, never retried), `confirmed_printed -> completed`,
+  otherwise back to `approved`.
+
 ## Current status
 
-Stage 1 (Windows print engine) is complete and reviewed; see
-`docs/BUILD_STATUS.md`. Physical printing on Windows still needs the manual
-checks in `docs/MANUAL_PRINTER_TESTS.md`.
+Stage 1 (Windows print engine) and Stage 2 (website, auth, database, desktop
+screens) are built; see `docs/BUILD_STATUS.md` for what is verified and what is
+not. Supabase setup: `docs/SUPABASE_SETUP.md`. Physical printing on Windows
+still needs the manual checks in `docs/MANUAL_PRINTER_TESTS.md`.
 
-### Stage 2 integration points
-
-Keep the print engine as is and feed it from Supabase:
-
-- `PrintEngine.printDocument()` already takes a `fileId` from `TempFileStore`.
-  An approved request should be downloaded by the main process (never the
-  renderer) and passed to `TempFileStore.importBytes(name, bytes)`, then
-  printed with the request's `PrintOptions` (`printOptionsSchema` in
-  `packages/shared`, reuse it for the web upload form).
-- Report results back using the attempt states. Only `spooled`,
-  `confirmed_printed` and `confirmed_not_printed` are outcomes the server may
-  show; `uncertain` must reach the shop owner, never an automatic retry.
-- Supabase credentials in the desktop app: anon key plus the shop owner's
-  session only. The service role key stays in Next.js server routes.
+Next stage: customer upload page (`/s/[code]` is the entry point), Storage
+uploads via a Next.js server route, payments (Razorpay or similar).
 
 ## Security requirements
 

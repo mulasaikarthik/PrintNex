@@ -2,13 +2,13 @@ import { ATTEMPT_STATE_LABEL, needsOperatorCheck, type AttemptState, type PrintA
 import { Button } from './ui';
 
 const BADGE: Record<AttemptState, string> = {
-  preparing: 'bg-sky-100 text-sky-800',
-  sending: 'bg-sky-100 text-sky-800',
-  spooled: 'bg-indigo-100 text-indigo-800',
-  failed: 'bg-red-100 text-red-800',
-  uncertain: 'bg-amber-100 text-amber-900',
-  confirmed_printed: 'bg-emerald-100 text-emerald-800',
-  confirmed_not_printed: 'bg-slate-200 text-slate-800'
+  preparing: 'bg-brand-soft text-brand',
+  sending: 'bg-brand-soft text-brand',
+  spooled: 'bg-brand-soft text-navy',
+  failed: 'bg-danger-soft text-red-700 dark:text-red-300',
+  uncertain: 'bg-warn-soft text-amber-800 dark:text-amber-300',
+  confirmed_printed: 'bg-success-soft text-success',
+  confirmed_not_printed: 'bg-surface-2 text-muted'
 };
 
 export function StateBadge({ state }: { state: AttemptState }) {
@@ -22,11 +22,11 @@ export function History({
   attempts: PrintAttempt[];
   onMark: (attempt: PrintAttempt, outcome: 'confirmed_printed' | 'confirmed_not_printed') => void;
 }) {
-  if (attempts.length === 0) return <p className="text-sm text-slate-500">No print attempts yet.</p>;
+  if (attempts.length === 0) return <p className="text-sm text-muted">No print attempts yet.</p>;
   return (
     <div className="overflow-x-auto">
       <table className="w-full text-left text-sm" data-testid="history">
-        <thead className="text-xs uppercase tracking-wide text-slate-500">
+        <thead className="text-xs uppercase tracking-wide text-muted">
           <tr>
             <th className="py-2 pr-3 font-medium">Time</th>
             <th className="py-2 pr-3 font-medium">Document</th>
@@ -36,22 +36,22 @@ export function History({
             <th className="py-2 font-medium">Check printer</th>
           </tr>
         </thead>
-        <tbody className="divide-y divide-slate-100 align-top">
+        <tbody className="divide-y divide-line align-top">
           {attempts.slice(0, 50).map((a) => (
             <tr key={a.id} data-testid="history-row" data-state={a.state}>
-              <td className="py-2 pr-3 whitespace-nowrap text-slate-600">{new Date(a.createdAt).toLocaleString()}</td>
-              <td className="max-w-56 truncate py-2 pr-3 text-slate-900" title={a.fileName}>
+              <td className="py-2 pr-3 whitespace-nowrap text-muted">{new Date(a.createdAt).toLocaleString()}</td>
+              <td className="max-w-56 truncate py-2 pr-3 text-ink" title={a.fileName}>
                 {a.fileName}
               </td>
-              <td className="max-w-48 truncate py-2 pr-3 text-slate-700" title={a.printerName}>
+              <td className="max-w-48 truncate py-2 pr-3 text-ink" title={a.printerName}>
                 {a.printerName}
               </td>
-              <td className="py-2 pr-3 text-slate-700">
+              <td className="py-2 pr-3 text-ink">
                 {a.pageCount || '–'} × {a.options.copies}
               </td>
               <td className="py-2 pr-3">
                 <StateBadge state={a.state} />
-                <p className="mt-1 max-w-md text-xs text-slate-500">{a.detail}</p>
+                <p className="mt-1 max-w-md text-xs text-muted">{a.detail}</p>
               </td>
               <td className="py-2">
                 {needsOperatorCheck(a.state) ? (
@@ -64,7 +64,7 @@ export function History({
                     </Button>
                   </div>
                 ) : (
-                  <span className="text-xs text-slate-400">–</span>
+                  <span className="text-xs text-faint">–</span>
                 )}
               </td>
             </tr>

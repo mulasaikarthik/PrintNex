@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
   DEFAULT_PRINT_OPTIONS,
   FILE_KIND_LABEL,
@@ -8,12 +8,12 @@ import {
   type PrintAttempt,
   type PrintOptions
 } from '@printnex/shared';
-import type { ImportedFile, IpcResult, PrintOutcome, PrinterSummary } from '../../common/api';
-import { pointsToMm, type SizeMm } from '../lib/layout';
-import { closePdf, describePdfError, openPdf, type PdfDocument } from '../lib/pdf';
-import { History, StateBadge } from './History';
-import { Preview } from './Preview';
-import { Button, Card, Field, Notice, formatBytes, inputClass } from './ui';
+import type { ImportedFile, IpcResult, PrintOutcome, PrinterSummary } from '../../../common/api';
+import { pointsToMm, type SizeMm } from '../../lib/layout';
+import { closePdf, describePdfError, openPdf, type PdfDocument } from '../../lib/pdf';
+import { History, StateBadge } from '../History';
+import { Preview } from '../Preview';
+import { Button, Card, Field, Notice, formatBytes, inputClass } from '../ui';
 
 const api = window.printnex;
 const PRINTER_KEY = 'printnex.selectedPrinter';
@@ -32,7 +32,11 @@ function unwrap<T>(result: IpcResult<T>): T {
   return result.data;
 }
 
-export function App() {
+/**
+ * Local printing (Stage 1 print engine UI): open a file on this PC, preview it
+ * and print. Works without sign-in or internet.
+ */
+export function DocumentPreview({ banner }: { banner?: ReactNode }) {
   // ---- printers ----
   const [printers, setPrinters] = useState<PrinterSummary[]>([]);
   const [printersLoading, setPrintersLoading] = useState(true);
@@ -224,22 +228,20 @@ export function App() {
 
   return (
     <div className="flex h-full flex-col">
-      <header className="flex items-center justify-between border-b border-slate-200 bg-white px-6 py-3">
-        <div className="flex items-center gap-3">
-          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-600 text-sm font-bold text-white">P</div>
-          <div>
-            <h1 className="text-base font-semibold text-slate-900">PrintNex</h1>
-            <p className="text-xs text-slate-500">Print engine · Stage 1 (local testing)</p>
-          </div>
+      <div className="flex flex-wrap items-end justify-between gap-3 px-5 pt-4">
+        <div>
+          <h1 className="text-lg font-semibold tracking-tight text-ink">Document Preview</h1>
+          <p className="mt-0.5 text-[13px] text-muted">Open a PDF or photo on this PC, check every page, then print. Works offline.</p>
         </div>
         {selectedPrinter && (
-          <div className="text-right text-xs text-slate-500">
-            Printing to <span className="font-medium text-slate-800">{selectedPrinter.displayName}</span>
+          <div className="text-right text-xs text-muted">
+            Printing to <span className="font-medium text-ink">{selectedPrinter.displayName}</span>
           </div>
         )}
-      </header>
+      </div>
+      {banner && <div className="px-5 pt-3">{banner}</div>}
 
-      <div className="grid min-h-0 flex-1 grid-cols-[380px_1fr] gap-5 overflow-hidden p-5">
+      <div className="grid min-h-0 flex-1 grid-cols-[340px_1fr] gap-4 overflow-hidden p-5 pt-4">
         <aside className="space-y-4 overflow-y-auto pr-1">
           <Card
             title="Printer"
@@ -274,16 +276,16 @@ export function App() {
               {printerMissing && <Notice tone="error">"{printerName}" is no longer available. Printing is blocked until you choose an available printer.</Notice>}
               {selectedPrinter && (
                 <dl className="grid grid-cols-[90px_1fr] gap-y-1 text-xs">
-                  <dt className="text-slate-500">System name</dt>
-                  <dd className="break-all text-slate-800">{selectedPrinter.name}</dd>
-                  <dt className="text-slate-500">Status</dt>
-                  <dd className="text-slate-800" data-testid="printer-status">
+                  <dt className="text-muted">System name</dt>
+                  <dd className="break-all text-ink">{selectedPrinter.name}</dd>
+                  <dt className="text-muted">Status</dt>
+                  <dd className="text-ink" data-testid="printer-status">
                     {selectedPrinter.status ?? 'Not reported by the system'}
                   </dd>
                   {selectedPrinter.description && (
                     <>
-                      <dt className="text-slate-500">Description</dt>
-                      <dd className="text-slate-800">{selectedPrinter.description}</dd>
+                      <dt className="text-muted">Description</dt>
+                      <dd className="text-ink">{selectedPrinter.description}</dd>
                     </>
                   )}
                 </dl>
@@ -367,7 +369,7 @@ export function App() {
                 </select>
               </Field>
             </div>
-            <p className="mt-3 text-xs text-slate-500">
+            <p className="mt-3 text-xs text-muted">
               Two-sided printing works only if the printer supports it; otherwise Windows prints one-sided.
               {isImage && ' Images are always fitted to the page.'}
             </p>
@@ -398,14 +400,14 @@ export function App() {
                 const file = e.dataTransfer.files[0];
                 if (file) void loadImported(api.files.importDropped(file));
               }}
-              className={`flex items-center justify-between gap-4 rounded-lg border-2 border-dashed px-4 py-4 ${dragging ? 'border-indigo-400 bg-indigo-50' : 'border-slate-200'}`}
+              className={`flex items-center justify-between gap-4 rounded-lg border-2 border-dashed px-4 py-4 ${dragging ? 'border-brand bg-brand-soft' : 'border-line'}`}
             >
               {doc ? (
                 <div className="min-w-0 text-sm">
-                  <p className="truncate font-medium text-slate-900" data-testid="doc-name">
+                  <p className="truncate font-medium text-ink" data-testid="doc-name">
                     {doc.file.name}
                   </p>
-                  <p className="text-slate-500" data-testid="doc-meta">
+                  <p className="text-muted" data-testid="doc-meta">
                     {FILE_KIND_LABEL[doc.file.kind]} · {formatBytes(doc.file.sizeBytes)} ·{' '}
                     <span data-testid="page-count">
                       {pageCount} page{pageCount === 1 ? '' : 's'}
@@ -413,7 +415,7 @@ export function App() {
                   </p>
                 </div>
               ) : (
-                <p className="text-sm text-slate-500">{docLoading ? 'Opening…' : 'Drop a PDF, JPG or PNG here, or choose a file.'}</p>
+                <p className="text-sm text-muted">{docLoading ? 'Opening…' : 'Drop a PDF, JPG or PNG here, or choose a file.'}</p>
               )}
               <Button onClick={() => void loadImported(api.files.openDialog())} disabled={docLoading || busy}>
                 {doc ? 'Choose another file' : 'Choose file'}
@@ -430,7 +432,7 @@ export function App() {
             <Button variant="primary" onClick={() => void printDocument()} disabled={!canPrint} data-testid="print-button" className="px-6">
               {busy ? 'Printing…' : `Print${range?.ok ? ` ${range.pages.length} page${range.pages.length === 1 ? '' : 's'}` : ''}${options.copies > 1 ? ` × ${options.copies}` : ''}`}
             </Button>
-            {!selectedPrinter && doc && <span className="text-sm text-slate-500">Choose a printer first.</span>}
+            {!selectedPrinter && doc && <span className="text-sm text-muted">Choose a printer first.</span>}
           </div>
           {message && (
             <div data-testid="message">
@@ -444,8 +446,8 @@ export function App() {
             </Card>
           )}
 
-          <Card title="Print history">
-            <p className="mb-3 text-xs text-slate-500">
+          <Card title="Recent prints on this PC">
+            <p className="mb-3 text-xs text-muted">
               <StateBadge state="spooled" /> means Windows accepted the job. It does not prove paper came out. After checking the printer, mark the result.
             </p>
             <History attempts={attempts} onMark={(a, o) => void markAttempt(a, o)} />
@@ -454,10 +456,10 @@ export function App() {
       </div>
 
       {confirm && (
-        <div className="fixed inset-0 z-10 flex items-center justify-center bg-slate-900/40 p-6" role="dialog" aria-modal="true">
-          <div className="w-full max-w-md rounded-xl bg-white p-5 shadow-xl">
-            <h3 className="text-base font-semibold text-slate-900">Print this file again?</h3>
-            <p className="mt-2 text-sm text-slate-600" data-testid="confirm-text">
+        <div className="fixed inset-0 z-10 flex items-center justify-center bg-black/40 p-6" role="dialog" aria-modal="true">
+          <div className="w-full max-w-md rounded-xl bg-surface p-5 shadow-xl">
+            <h3 className="text-base font-semibold text-ink">Print this file again?</h3>
+            <p className="mt-2 text-sm text-muted" data-testid="confirm-text">
               {confirm.text}
             </p>
             <div className="mt-5 flex justify-end gap-2">

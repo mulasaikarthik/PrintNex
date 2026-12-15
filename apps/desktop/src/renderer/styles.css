@@ -1,7 +1,65 @@
 @import 'tailwindcss';
 
-@theme {
-  --font-sans: 'Segoe UI', system-ui, -apple-system, sans-serif;
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* Colour tokens. Components use these names, so the dark theme is one block. */
+:root {
+  --pn-canvas: #f4f6fa;
+  --pn-surface: #ffffff;
+  --pn-surface-2: #f8fafc;
+  --pn-line: #e3e8f0;
+  --pn-line-strong: #cfd8e6;
+  --pn-ink: #17212d;
+  --pn-muted: #5b6676;
+  --pn-faint: #8a94a3;
+  --pn-brand: #2563eb;
+  --pn-brand-hover: #1d4ed8;
+  --pn-brand-soft: #eff4ff;
+  --pn-navy: #163d79;
+  --pn-success: #16a34a;
+  --pn-success-soft: #ecfdf3;
+  --pn-warn-soft: #fffbeb;
+  --pn-danger-soft: #fef2f2;
+  color-scheme: light;
+}
+.dark {
+  --pn-canvas: #0e141c;
+  --pn-surface: #151d28;
+  --pn-surface-2: #1a2431;
+  --pn-line: #263244;
+  --pn-line-strong: #34435a;
+  --pn-ink: #e6ebf2;
+  --pn-muted: #9aa6b6;
+  --pn-faint: #6f7b8c;
+  --pn-brand: #3b82f6;
+  --pn-brand-hover: #60a5fa;
+  --pn-brand-soft: #172a4a;
+  --pn-navy: #9cc0ff;
+  --pn-success: #22c55e;
+  --pn-success-soft: #0f2a1b;
+  --pn-warn-soft: #2b2310;
+  --pn-danger-soft: #2d1416;
+  color-scheme: dark;
+}
+
+@theme inline {
+  --font-sans: 'Inter Variable', 'Segoe UI', system-ui, sans-serif;
+  --color-canvas: var(--pn-canvas);
+  --color-surface: var(--pn-surface);
+  --color-surface-2: var(--pn-surface-2);
+  --color-line: var(--pn-line);
+  --color-line-strong: var(--pn-line-strong);
+  --color-ink: var(--pn-ink);
+  --color-muted: var(--pn-muted);
+  --color-faint: var(--pn-faint);
+  --color-brand: var(--pn-brand);
+  --color-brand-hover: var(--pn-brand-hover);
+  --color-brand-soft: var(--pn-brand-soft);
+  --color-navy: var(--pn-navy);
+  --color-success: var(--pn-success);
+  --color-success-soft: var(--pn-success-soft);
+  --color-warn-soft: var(--pn-warn-soft);
+  --color-danger-soft: var(--pn-danger-soft);
 }
 
 html,
@@ -9,3 +67,24 @@ body,
 #root {
   height: 100%;
 }
+body {
+  background: var(--pn-canvas);
+  color: var(--pn-ink);
+  font-size: 13.5px;
+  -webkit-font-smoothing: antialiased;
+}
+:focus-visible {
+  outline: 2px solid var(--pn-brand);
+  outline-offset: 1px;
+}
+/* Light motion only: older shop PCs, and respect the OS setting. */
+@keyframes pn-in {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: none; }
+}
+.pn-in { animation: pn-in 0.18s ease-out both; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-thumb { background: var(--pn-line-strong); border-radius: 8px; border: 2px solid var(--pn-canvas); }

@@ -1,9 +1,33 @@
 // Bundles the Electron main process and the two preload scripts to CommonJS.
 // Sandboxed preloads must be a single CommonJS file, so everything they import
 // (including @printnex/shared) is bundled in.
+import fs from 'node:fs';
 import { build, context } from 'esbuild';
 
 const watch = process.argv.includes('--watch');
+
+// Cloud settings are public values (Supabase URL and anon key, website URL)
+// baked into the main process at build time from the environment or
+// apps/desktop/.env. Secrets must never be put here.
+function readDotEnv(file) {
+  if (!fs.existsSync(file)) return {};
+  const out = {};
+  for (const line of fs.readFileSync(file, 'utf8').split(/\r?\n/)) {
+    const m = /^\s*([A-Z0-9_]+)\s*=\s*(.*?)\s*$/.exec(line);
+    if (m && !line.trimStart().startsWith('#')) out[m[1]] = m[2].replace(/^(['"])(.*)\1$/, '$2');
+  }
+  return out;
+}
+const fileEnv = readDotEnv('.env');
+const env = (key) => process.env[key] ?? fileEnv[key] ?? '';
+if (/service_role/i.test(env('PRINTNEX_SUPABASE_ANON_KEY'))) {
+  throw new Error('PRINTNEX_SUPABASE_ANON_KEY looks like a service role key. Use the anon (public) key.');
+}
+const define = {
+  __PRINTNEX_SUPABASE_URL__: JSON.stringify(env('PRINTNEX_SUPABASE_URL')),
+  __PRINTNEX_SUPABASE_ANON_KEY__: JSON.stringify(env('PRINTNEX_SUPABASE_ANON_KEY')),
+  __PRINTNEX_WEB_URL__: JSON.stringify(env('PRINTNEX_WEB_URL'))
+};
 
 const common = {
   bundle: true,
@@ -12,6 +36,7 @@ const common = {
   target: 'node22',
   sourcemap: true,
   external: ['electron'],
+  define,
   logLevel: 'info'
 };
 
