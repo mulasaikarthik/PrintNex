@@ -1,3 +1,5 @@
+import { isSecretSupabaseKey } from '@printnex/shared';
+
 /**
  * Public configuration. Only NEXT_PUBLIC_* values may be read here, because
  * this module is also bundled for the browser. Server secrets live in
@@ -12,6 +14,9 @@ export function supabasePublicEnv(): SupabasePublicEnv | null {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
   if (!url || !anonKey) return null;
+  if (isSecretSupabaseKey(anonKey)) {
+    throw new Error('NEXT_PUBLIC_SUPABASE_ANON_KEY is a secret (service role) key. Use the anon or publishable key.');
+  }
   return { url, anonKey };
 }
 
