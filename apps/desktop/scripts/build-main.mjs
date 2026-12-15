@@ -20,8 +20,21 @@ function readDotEnv(file) {
 }
 const fileEnv = readDotEnv('.env');
 const env = (key) => process.env[key] ?? fileEnv[key] ?? '';
-if (/service_role/i.test(env('PRINTNEX_SUPABASE_ANON_KEY'))) {
-  throw new Error('PRINTNEX_SUPABASE_ANON_KEY looks like a service role key. Use the anon (public) key.');
+// Same rule as isSecretSupabaseKey in packages/shared/src/supabaseKey.ts.
+function isSecretSupabaseKey(key) {
+  const k = key.trim();
+  if (k.startsWith('sb_secret_')) return true;
+  if (k.startsWith('sb_publishable_')) return false;
+  const parts = k.split('.');
+  if (parts.length !== 3) return false;
+  try {
+    return JSON.parse(Buffer.from(parts[1], 'base64url').toString('utf8')).role !== 'anon';
+  } catch {
+    return false;
+  }
+}
+if (isSecretSupabaseKey(env('PRINTNEX_SUPABASE_ANON_KEY'))) {
+  throw new Error('PRINTNEX_SUPABASE_ANON_KEY is a secret (service role) key. Use the anon or publishable key.');
 }
 const define = {
   __PRINTNEX_SUPABASE_URL__: JSON.stringify(env('PRINTNEX_SUPABASE_URL')),

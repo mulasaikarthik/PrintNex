@@ -1,3 +1,5 @@
+import { isSecretSupabaseKey } from '@printnex/shared';
+
 // Public cloud settings, injected at build time by scripts/build-main.mjs.
 declare const __PRINTNEX_SUPABASE_URL__: string;
 declare const __PRINTNEX_SUPABASE_ANON_KEY__: string;
@@ -22,6 +24,7 @@ export function loadCloudConfig(isPackaged: boolean, env: NodeJS.ProcessEnv = pr
   const anonKey = pick('PRINTNEX_SUPABASE_ANON_KEY', __PRINTNEX_SUPABASE_ANON_KEY__);
   const webUrl = pick('PRINTNEX_WEB_URL', __PRINTNEX_WEB_URL__).replace(/\/+$/, '');
   if (!supabaseUrl || !anonKey || !webUrl) return null;
+  if (isSecretSupabaseKey(anonKey)) return null;
   if (!/^https:\/\//.test(supabaseUrl) && !(!isPackaged && /^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/.test(supabaseUrl))) return null;
   return { supabaseUrl, anonKey, webUrl };
 }

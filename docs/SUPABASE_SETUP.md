@@ -38,9 +38,9 @@ it before running the next. (With the Supabase CLI instead:
 
 - Site URL: your website, e.g. `https://printnex.example` (no trailing slash).
   For local development: `http://localhost:3000`.
-- Redirect URLs, add both:
-  - `https://printnex.example/auth/confirm`
-  - `http://localhost:3000/auth/confirm`
+- Redirect URLs, add both (the `**` lets the `?next=...` part through):
+  - `https://printnex.example/auth/confirm**`
+  - `http://localhost:3000/auth/confirm**`
 
 ## 5. Email templates
 
@@ -87,7 +87,8 @@ PRINTNEX_SUPABASE_ANON_KEY=<anon key>
 PRINTNEX_WEB_URL=http://localhost:3000
 ```
 
-The desktop build refuses a key whose JWT role is `service_role`. Restart the
+Both apps refuse a secret key (`sb_secret_...` or a JWT whose role is not
+`anon`): the website stops with an error and the desktop build fails. Restart the
 desktop app after changing `.env` (`npm run desktop:start` rebuilds it). On a hosting provider (e.g. Vercel) set the same
 `NEXT_PUBLIC_*` variables in its dashboard.
 
@@ -97,9 +98,23 @@ desktop app after changing `.env` (`npm run desktop:start` rebuilds it). On a ho
 2. **Storage**: bucket `job-files` exists and is **Private**.
 3. **Database > Functions**: `complete_shop_onboarding`, `register_device`,
    `record_print_attempt` and the others are listed.
-4. Website: `npm run web:dev`, sign up at `/signup`, click the email link, you
+4. Website: `npm run web:dev`, open <http://localhost:3000>, sign up at `/signup`, click the email link, you
    land on `/account`.
 5. Desktop: sign in with the same account, complete onboarding, the Overview
    shows "Free trial: 14 days left" and the Online indicator.
 6. Optional, on any PostgreSQL 15+: `supabase/tests/rls_test.sql` (see
    `supabase/tests/README.md`) runs the isolation and trial checks.
+
+## Run locally on Windows
+
+Node.js 22.13 or newer. In PowerShell, from the repository folder:
+
+```powershell
+npm install
+copy apps\web\.env.example apps\web\.env.local      # then fill in
+copy apps\desktop\.env.example apps\desktop\.env    # then fill in
+npm run web:dev          # website at http://localhost:3000 (leave running)
+npm run desktop:start    # in a second window: builds and opens the app
+```
+
+`.env.local` and `.env` are ignored by git; never commit them.
